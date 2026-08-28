@@ -104,36 +104,6 @@ podman machine start                     # if not already running
 AWS_PROFILE=<aws-profile> AWS_REGION=us-east-1 ./scripts/deploy.sh
 ```
 
-### IMPORTANT: region gotcha
-
-The CDK CLI resolves its region from your profile unless you override it. A
-profile's default region may be at its VPC quota (5 of 5 VPCs), in which case the
-deploy fails with "maximum number of VPCs has been reached". Set `AWS_REGION`
-explicitly to a region with headroom; exporting `CDK_DEFAULT_REGION` alone is not
-enough because the CLI overrides it from the profile. This walkthrough uses
-`us-east-1` as an example.
-
-Manual deploy (equivalent to the script):
-
-```bash
-export CDK_DOCKER=podman
-export AWS_PROFILE=<aws-profile>
-export AWS_REGION=us-east-1              # set explicitly; overrides the profile default
-export AWS_DEFAULT_REGION=us-east-1
-podman machine start                     # if not already running
-
-./node_modules/.bin/cdk bootstrap aws://<account-id>/us-east-1 --profile <aws-profile>
-./node_modules/.bin/cdk deploy --profile <aws-profile> --require-approval never
-```
-
-Then seed, trigger, and verify (all against us-east-1):
-
-```bash
-AWS_PROFILE=<aws-profile> AWS_REGION=us-east-1 scripts/seed_cve_table.sh 50
-AWS_PROFILE=<aws-profile> AWS_REGION=us-east-1 scripts/trigger_pipeline.sh CVE-2021-44228
-AWS_PROFILE=<aws-profile> AWS_REGION=us-east-1 scripts/verify_deployment.sh
-```
-
 ### Cleanup of a failed deploy in another region
 
 If a deploy failed in a region you did not intend to use (for example the
@@ -245,8 +215,7 @@ use Transaction Search, which is keyed by the W3C trace id.
 
 ## Teardown
 
-To avoid ongoing demo cost (the `cost=demo-observability-adot` tag tracks this spend), destroy
-the stack when finished:
+To avoid ongoing demo cost destroy the stack when finished:
 
 ```bash
 ./node_modules/.bin/cdk destroy
