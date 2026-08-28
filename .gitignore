@@ -1,0 +1,39 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+
+# CDK
+cdk.out/
+cdk.context.json
+*.d.ts
+
+# Node (CDK CLI local, if any)
+node_modules/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+
+# Build artifacts
+build/
+dist/
+*.zip
+
+# Local env / secrets
+.env
+*.local
+
+# Handoff prompt (local only, may reference account/profile specifics)
+HANDOFF.md
+
+# Internal planning/design docs (not published)
+docs/
+
+# Draft article + rendered diagrams (local only, for builder.aws.com)
+article/
+article/diagrams/

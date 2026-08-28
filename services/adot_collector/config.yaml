@@ -1,0 +1,55 @@
+# Custom ADOT Collector config = the AWS ECS default plus a filter that drops
+# SQS long-poll spans. The worker polls SQS ~3x/min; the OTel botocore/SQS
+# instrumentation emits a span per poll ("SQS.ReceiveMessage" and the messaging
+# "<queue> receive" span), each becoming its own root trace = noise. These carry
+# no pipeline work; the real end-to-end trace is producer.enqueue ->
+# ecs.worker.process -> agentcore.invoke -> S3, which is unaffected.
+extensions:
+  health_check:
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+  awsxray:
+    endpoint: 0.0.0.0:2000
+    transport: udp
+  statsd:
+    endpoint: 0.0.0.0:8125
+    aggregation_interval: 60s
+
+processors:
+  batch/traces:
+    timeout: 1s
+    send_batch_size: 50
+  batch/metrics:
+    timeout: 60s
+  # Drop SQS receive/poll spans (both the botocore client span and the messaging
+  # consumer span). error_mode: ignore so a non-matching span is left untouched.
+  filter/drop_polls:
+    error_mode: ignore
+    traces:
+      span:
+        - 'name == "SQS.ReceiveMessage"'
+        - 'IsMatch(name, ".* receive$")'
+
+exporters:
+  awsxray:
+  awsemf:
+    namespace: ECS/AWSOTel/Application
+    log_group_name: '/aws/ecs/application/metrics'
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp,awsxray]
+      processors: [filter/drop_polls, batch/traces]
+      exporters: [awsxray]
+    metrics:
+      receivers: [otlp, statsd]
+      processors: [batch/metrics]
+      exporters: [awsemf]
+
+  extensions: [health_check]
